@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIK Quiz Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .quiz-container {
+            transition: all 0.5s ease-in-out;
+        }
+        .option-button {
+            transition: all 0.3s ease;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .correct-answer {
+            animation: correctPulse 0.6s ease-in-out;
+        }
+        .incorrect-answer {
+            animation: incorrectShake 0.5s ease-in-out;
+        }
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-100 via-purple-50 to-pink-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 mb-2">
+                🎯 TIK Quiz Challenge
+            </h1>
+            <p class="text-lg text-gray-600">Uji pengetahuan TIK Bab 1-3 Anda!</p>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-lg font-semibold text-gray-800">
+                    Progress: <span id="currentQuestion">1</span> / <span id="totalQuestions">20</span>
+                </div>
+                <div class="text-xl font-bold text-blue-600">
+                    Skor: <span id="currentScore">0</span> poin
+                </div>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div id="progressBar" class="progress-bar bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full" style="width: 5%"></div>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quizContainer" class="quiz-container bg-white rounded-xl shadow-lg p-8 mb-6">
+            <!-- Question will be loaded here -->
+        </div>
+
+        <!-- Feedback Area -->
+        <div id="feedbackArea" class="text-center mb-6">
+            <!-- Feedback messages will appear here -->
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-center space-x-4">
+            <button id="nextBtn" class="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Lanjut ➡️
+            </button>
+        </div>
+
+        <!-- Final Results (Hidden initially) -->
+        <div id="resultsContainer" class="hidden bg-white rounded-xl shadow-lg p-8 text-center">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Quiz Selesai!</h2>
+            <div class="text-2xl font-bold text-blue-600 mb-4">
+                Skor Akhir: <span id="finalScore">0</span> / 100 poin
+            </div>
+            <div class="text-lg text-gray-600 mb-6">
+                Jawaban Benar: <span id="correctAnswers">0</span> / 20
+            </div>
+            <div id="gradeMessage" class="text-xl font-semibold mb-6"></div>
+            <button id="restartBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-200">
+                🔄 Mulai Lagi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Quiz data
+        const quizData = [
+            {
+                question: "Apa itu dekomposisi dalam berpikir komputasional?",
+                options: [
+                    "Mengulang langkah yang sama",
+                    "Membagi masalah jadi kecil-kecil",
+                    "Menghapus hal tidak penting",
+                    "Membuat langkah berurutan"
+                ],
+                correct: 1,
+                explanation: "Dekomposisi adalah memecah masalah besar menjadi bagian-bagian kecil yang lebih mudah diselesaikan."
+            },
+            {
+                question: "Contoh pola dalam pengenalan pola adalah…",
+                options: [
+                    "Semua kucing punya bulu",
+                    "Kalau mendung → biasanya hujan",
+                    "Makan nasi bikin kenyang",
+                    "Semua orang punya nama"
+                ],
+                correct: 1,
+                explanation: "Pola menunjukkan hubungan sebab-akibat atau keteraturan yang dapat diprediksi."
+            },
+            {
+                question: "Abstraksi artinya…",
+                options: [
+                    "Membuang data penting",
+                    "Mengambil hal penting, buang yang tidak perlu",
+                    "Menghitung ulang",
+                    "Membuat langkah urut"
+                ],
+                correct: 1,
+                explanation: "Abstraksi adalah fokus pada hal-hal penting dan mengabaikan detail yang tidak relevan."
+            },
+            {
+                question: "Urutan langkah untuk cuci tangan adalah contoh dari…",
+                options: [
+                    "Pola",
+                    "Abstraksi",
+                    "Algoritma",
+                    "Dekomposisi"
+                ],
+                correct: 2,
+                explanation: "Algoritma adalah urutan langkah-langkah yang jelas untuk menyelesaikan suatu masalah."
+            },
+            {
+                question: "Kalau ada 3 PR lalu kita kerjakan yang gampang dulu, itu contoh…",
+                options: [
+                    "Struktur Data",
+                    "Optimasi Penjadwalan",
+                    "Abstraksi",
+                    "Pola"
+                ],
+                correct: 1,
+                explanation: "Optimasi penjadwalan adalah mengatur urutan tugas untuk efisiensi maksimal."
+            },
+            {
+                question: "Menaruh mainan sesuai jenis dalam kotak adalah contoh…",
+                options: [
+                    "Struktur Data",
+                    "Algoritma",
+                    "Abstraksi",
+                    "Pola"
+                ],
+                correct: 0,
+                explanation: "Struktur data adalah cara mengorganisir dan menyimpan data secara terstruktur."
+            },
+            {
+                question: "GUI artinya…",
+                options: [
+                    "Perintah suara",
+                    "Klik ikon dan gambar",
+                    "Ketik perintah di komputer",
+                    "Folder tempat file"
+                ],
+                correct: 1,
+                explanation: "GUI (Graphical User Interface) adalah antarmuka grafis yang menggunakan ikon dan gambar."
+            },
+            {
+                question: "\"Hey Google, putar lagu\" adalah contoh…",
+                options: [
+                    "GUI",
+                    "CLI",
+                    "VUI",
+                    "Struktur Data"
+                ],
+                correct: 2,
+                explanation: "VUI (Voice User Interface) adalah antarmuka yang menggunakan perintah suara."
+            },
+            {
+                question: "Folder itu berfungsi sebagai…",
+                options: [
+                    "Isi dokumen",
+                    "Tempat menyimpan file",
+                    "Mesin pencari",
+                    "Aplikasi"
+                ],
+                correct: 1,
+                explanation: "Folder adalah wadah untuk mengorganisir dan menyimpan file-file."
+            },
+            {
+                question: "File .jpg biasanya berisi…",
+                options: [
+                    "Gambar",
+                    "Musik",
+                    "Dokumen",
+                    "Presentasi"
+                ],
+                correct: 0,
+                explanation: "File dengan ekstensi .jpg adalah format file untuk menyimpan gambar."
+            },
+            {
+                question: "Aplikasi untuk menghitung cepat adalah…",
+                options: [
+                    "Microsoft Word",
+                    "Microsoft Excel",
+                    "Microsoft PowerPoint",
+                    "Canva"
+                ],
+                correct: 1,
+                explanation: "Microsoft Excel adalah aplikasi spreadsheet untuk perhitungan dan analisis data."
+            },
+            {
+                question: "Browser (peramban) digunakan untuk…",
+                options: [
+                    "Mengedit foto",
+                    "Membuka internet",
+                    "Membuat dokumen",
+                    "Membuat folder"
+                ],
+                correct: 1,
+                explanation: "Browser adalah aplikasi untuk mengakses dan menjelajahi internet."
+            },
+            {
+                question: "Google dan Bing termasuk…",
+                options: [
+                    "Browser",
+                    "Search Engine",
+                    "File Manager",
+                    "Aplikasi Perkantoran"
+                ],
+                correct: 1,
+                explanation: "Google dan Bing adalah mesin pencari (search engine) untuk mencari informasi di internet."
+            },
+            {
+                question: "Tombol Bookmark di browser berfungsi untuk…",
+                options: [
+                    "Menghentikan halaman",
+                    "Menyimpan halaman favorit",
+                    "Segarkan ulang",
+                    "Kembali ke halaman awal"
+                ],
+                correct: 1,
+                explanation: "Bookmark digunakan untuk menyimpan alamat website favorit agar mudah diakses kembali."
+            },
+            {
+                question: "Surel adalah singkatan dari…",
+                options: [
+                    "Surat Elektronik",
+                    "Surat Ekspres",
+                    "Sumber Elektronik",
+                    "Sistem Email"
+                ],
+                correct: 0,
+                explanation: "Surel adalah singkatan dari Surat Elektronik, atau yang dikenal sebagai email."
+            },
+            {
+                question: "Dalam analogi rumah, BK (Berpikir Komputasional) adalah…",
+                options: [
+                    "Tembok",
+                    "Pondasi",
+                    "Kamar",
+                    "Pintu"
+                ],
+                correct: 1,
+                explanation: "Berpikir Komputasional adalah pondasi dasar dalam mempelajari informatika."
+            },
+            {
+                question: "Sistem Komputer (SK) dalam analogi rumah adalah…",
+                options: [
+                    "Kamar",
+                    "Atap",
+                    "Pondasi",
+                    "Jendela"
+                ],
+                correct: 0,
+                explanation: "Sistem Komputer adalah ruang/kamar tempat kita beraktivitas dalam informatika."
+            },
+            {
+                question: "Analisis Data (AD) dianalogikan sebagai…",
+                options: [
+                    "Jendela rumah",
+                    "Halaman rumah",
+                    "Pintu rumah",
+                    "Atap rumah"
+                ],
+                correct: 0,
+                explanation: "Analisis Data seperti jendela yang memberikan pandangan dan wawasan dari data."
+            },
+            {
+                question: "Algoritma & Pemrograman (AP) diibaratkan seperti…",
+                options: [
+                    "Jendela",
+                    "Pintu",
+                    "Pondasi",
+                    "Tembok"
+                ],
+                correct: 1,
+                explanation: "Algoritma & Pemrograman adalah pintu masuk untuk mengimplementasikan solusi."
+            },
+            {
+                question: "Dampak negatif dari teknologi salah satunya adalah…",
+                options: [
+                    "Belajar online",
+                    "Komunikasi mudah",
+                    "Kecanduan game",
+                    "Cari informasi cepat"
+                ],
+                correct: 2,
+                explanation: "Kecanduan game adalah salah satu dampak negatif teknologi yang perlu diwaspadai."
+            }
+        ];
+
+        // Game state
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let answered = false;
+
+        // DOM elements
+        const quizContainer = document.getElementById('quizContainer');
+        const feedbackArea = document.getElementById('feedbackArea');
+        const nextBtn = document.getElementById('nextBtn');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const currentQuestionSpan = document.getElementById('currentQuestion');
+        const currentScoreSpan = document.getElementById('currentScore');
+        const progressBar = document.getElementById('progressBar');
+
+        // Initialize quiz
+        function initQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            correctAnswers = 0;
+            answered = false;
+            resultsContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // Load current question
+        function loadQuestion() {
+            answered = false;
+            nextBtn.disabled = true;
+            feedbackArea.innerHTML = '';
+            
+            const question = quizData[currentQuestionIndex];
+            
+            quizContainer.innerHTML = `
+                <div class="fade-in">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                            Pertanyaan ${currentQuestionIndex + 1}
+                        </h2>
+                        <p class="text-lg text-gray-700 leading-relaxed">
+                            ${question.question}
+                        </p>
+                    </div>
+                    <div class="space-y-3">
+                        ${question.options.map((option, index) => `
+                            <button class="option-button w-full text-left p-4 rounded-lg border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                                    onclick="selectAnswer(${index})">
+                                <span class="font-semibold text-blue-600">${String.fromCharCode(65 + index)}.</span>
+                                <span class="ml-2 text-gray-800">${option}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            updateProgress();
+        }
+
+        // Handle answer selection
+        function selectAnswer(selectedIndex) {
+            if (answered) return;
+            
+            answered = true;
+            const question = quizData[currentQuestionIndex];
+            const isCorrect = selectedIndex === question.correct;
+            const buttons = document.querySelectorAll('.option-button');
+            
+            // Disable all buttons
+            buttons.forEach(btn => btn.style.pointerEvents = 'none');
+            
+            if (isCorrect) {
+                score += 5;
+                correctAnswers++;
+                buttons[selectedIndex].classList.add('correct-answer');
+                buttons[selectedIndex].className += ' bg-green-100 border-green-500 text-green-800';
+                showFeedback('✅ Benar! +5 poin', 'correct', question.explanation);
+            } else {
+                buttons[selectedIndex].classList.add('incorrect-answer');
+                buttons[selectedIndex].className += ' bg-red-100 border-red-500 text-red-800';
+                buttons[question.correct].className += ' bg-green-100 border-green-500 text-green-800';
+                showFeedback('❌ Salah! +0 poin', 'incorrect', question.explanation);
+            }
+            
+            updateScore();
+            nextBtn.disabled = false;
+        }
+
+        // Show feedback
+        function showFeedback(message, type, explanation) {
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = `fade-in p-4 rounded-lg ${type === 'correct' ? 'bg-green-100 border border-green-400' : 'bg-red-100 border border-red-400'}`;
+            feedbackDiv.innerHTML = `
+                <div class="text-lg font-semibold ${type === 'correct' ? 'text-green-800' : 'text-red-800'} mb-2">
+                    ${message}
+                </div>
+                <div class="text-sm ${type === 'correct' ? 'text-green-700' : 'text-red-700'}">
+                    ${explanation}
+                </div>
+            `;
+            
+            feedbackArea.innerHTML = '';
+            feedbackArea.appendChild(feedbackDiv);
+        }
+
+        // Update progress
+        function updateProgress() {
+            currentQuestionSpan.textContent = currentQuestionIndex + 1;
+            const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBar.style.width = progressPercentage + '%';
+        }
+
+        // Update score
+        function updateScore() {
+            currentScoreSpan.textContent = score;
+        }
+
+        // Next question
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Show final results
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('correctAnswers').textContent = correctAnswers;
+            
+            const percentage = (correctAnswers / quizData.length) * 100;
+            const gradeMessage = document.getElementById('gradeMessage');
+            
+            if (percentage >= 90) {
+                gradeMessage.innerHTML = '<span class="text-green-600">🏆 Luar Biasa! Anda Master TIK!</span>';
+            } else if (percentage >= 80) {
+                gradeMessage.innerHTML = '<span class="text-blue-600">🎖️ Bagus Sekali! Anda Ahli TIK!</span>';
+            } else if (percentage >= 70) {
+                gradeMessage.innerHTML = '<span class="text-yellow-600">👍 Baik! Terus Belajar!</span>';
+            } else if (percentage >= 60) {
+                gradeMessage.innerHTML = '<span class="text-orange-600">📚 Cukup! Perlu Belajar Lagi!</span>';
+            } else {
+                gradeMessage.innerHTML = '<span class="text-red-600">💪 Semangat! Ayo Belajar Lebih Giat!</span>';
+            }
+        }
+
+        // Event listeners
+        nextBtn.addEventListener('click', nextQuestion);
+        document.getElementById('restartBtn').addEventListener('click', initQuiz);
+
+        // Initialize the quiz
+        initQuiz();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97853d81835f072d',t:'MTc1NjczNDY2NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
